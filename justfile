@@ -8,7 +8,7 @@ test *flags:
 
 # Run the unit tests compiled to WebAssembly, executed by Node.js
 test-wasm *flags:
-    GOOS=js GOARCH=wasm go test -exec="$(go env GOROOT)/lib/wasm/go_js_wasm_exec" {{ flags }} ./...
+    GOOS=js GOARCH=wasm go test -exec="env -i PATH='$PATH' $(go env GOROOT)/lib/wasm/go_js_wasm_exec" {{ flags }} ./...
 
 # Convert an EPUB with the CLI to inspect by hand (output: <input>-bionic.epub)
 smoketest input="latarnik.epub" *output:
