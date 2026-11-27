@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+
+    <title>
+      Bionic Reading EPUB Converter – free, private, in your browser
+    </title>
+    <meta
+      name="description"
+      content="Convert any EPUB e-book to bionic reading for free. The start of every word is bolded to guide your eyes. Runs entirely in your browser; your book is never uploaded."
+    />
+    <link rel="canonical" href="%SITE_URL%/" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bionic Reading EPUB Converter" />
+    <meta property="og:title" content="Bionic Reading EPUB Converter" />
+    <meta
+      property="og:description"
+      content="Convert any EPUB e-book to bionic reading. Free, and your book never leaves your device."
+    />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Bionic Reading EPUB Converter",
+        "url": "%SITE_URL%/",
+        "description": "Converts EPUB e-books to bionic reading by bolding the start of every word. Runs entirely in the browser.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebAssembly",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+
+      body {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 1rem;
+        font-family: system-ui, sans-serif;
+        font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+        line-height: 1.5;
+      }
+
+      input,
+      button {
+        font: inherit;
+      }
+
+      input[type="file"],
+      button {
+        display: block;
+        max-width: 100%;
+        min-height: 2.75rem;
+        margin-block: 0.5rem 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Bionic Reading EPUB Converter</h1>
+
+      <p>
+        Converts an EPUB e-book to <b>bio</b>nic <b>rea</b>ding: <b>t</b>he
+        <b>begi</b>nning <b>o</b>f <b>ea</b>ch <b>wo</b>rd <b>i</b>s
+        <b>bol</b>ded <b>t</b>o <b>gu</b>ide <b>yo</b>ur <b>ey</b>es.
+      </p>
+      <p>
+        The conversion runs entirely in your browser. Your book is never
+        uploaded anywhere.
+      </p>
+
+      <noscript
+        ><p>This converter needs JavaScript and WebAssembly.</p></noscript
+      >
+
+      <form id="form">
+        <label for="file">EPUB file</label>
+        <input
+          type="file"
+          id="file"
+          accept=".epub,application/epub+zip"
+          required
+        />
+        <button type="submit" id="convert" disabled>Convert</button>
+      </form>
+
+      <p id="status" role="status">Loading converter…</p>
+      <p id="result" hidden><a id="download">Download</a></p>
+
+      <h2>What is bionic reading?</h2>
+      <p>
+        Bionic reading is a way of formatting text where the first part of every
+        word is printed in bold. Your eyes jump between the bold anchors and
+        your brain completes the rest of each word, which many readers find
+        faster and easier to focus on.
+      </p>
+
+      <h2>How does the converter work?</h2>
+      <p>
+        Choose an EPUB file and press Convert. Every chapter's text is rewritten
+        with bold word beginnings and you get a new EPUB to download. Images,
+        fonts, styles, chapters and the table of contents are kept as they were.
+      </p>
+
+      <h2>Is my book private?</h2>
+      <p>
+        Yes. The converter is a WebAssembly program that runs on your device, in
+        your browser. Your book is never sent to a server.
+      </p>
+
+      <h2>Which e-readers and languages are supported?</h2>
+      <p>
+        The result is a standard EPUB file, so it opens in any app or e-reader
+        that supports EPUB. Text in any language written with letters is
+        supported, including accented and non-Latin alphabets.
+      </p>
+    </main>
+
+    <script src="wasm_exec.js"></script>
+    <script type="module">
+      const form = document.getElementById("form");
+      const fileInput = document.getElementById("file");
+      const button = document.getElementById("convert");
+      const status = document.getElementById("status");
+      const result = document.getElementById("result");
+      const download = document.getElementById("download");
+
+      try {
+        const go = new Go();
+        const { instance } = await WebAssembly.instantiateStreaming(
+          fetch("main.wasm"),
+          go.importObject,
+        );
+        go.run(instance); // not awaited: it only settles if the Go program exits
+        status.textContent = "";
+        button.disabled = false;
+      } catch (err) {
+        status.textContent = `Could not load the converter: ${err.message}`;
+        throw err;
+      }
+
+      let downloadURL = null;
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault(); // stay on the page instead of submitting it
+
+        const file = fileInput.files[0];
+        button.disabled = true;
+        result.hidden = true;
+        status.textContent = `Converting ${file.name}…`;
+
+        // The conversion blocks the page while it runs, so wait until the
+        // browser has actually painted the "Converting…" message first.
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => setTimeout(resolve)),
+        );
+
+        try {
+          const input = new Uint8Array(await file.arrayBuffer());
+          const output = await convertEPUB(input);
+
+          if (downloadURL) URL.revokeObjectURL(downloadURL);
+          downloadURL = URL.createObjectURL(
+            new Blob([output], { type: "application/epub+zip" }),
+          );
+
+          const name = file.name.replace(/\.epub$/i, "") + "-bionic.epub";
+          download.href = downloadURL;
+          download.download = name;
+          download.textContent = `Download ${name}`;
+          result.hidden = false;
+          status.textContent = "Done.";
+        } catch (err) {
+          status.textContent = `Conversion failed: ${err.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,2 +1,6 @@
-latarnik-bionic.epub
-bionic-reading-epub
+# Build output
+/dist/
+/bionic-reading-epub
+
+# Converted books (the CLI's default output name is <input>-bionic.epub)
+*-bionic.epub
