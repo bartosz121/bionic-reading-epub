@@ -169,6 +169,21 @@ func TestTransformXHTML(t *testing.T) {
 			want: `<p><b>Bef</b>ore</p><svg><text>Label</text></svg><p><b>Af</b>ter</p>`,
 		},
 		{
+			name: "code block is skipped, annotations after it are bolded",
+			doc:  "<pre class=\"code-area\">class Tokenizer:\n    def encode(self, text): <span class=\"aframe-location\"/> #1\n        return ids</pre><div>#1 Stores the vocabulary</div>",
+			want: "<pre class=\"code-area\">class Tokenizer:\n    def encode(self, text): <span class=\"aframe-location\"/> #1\n        return ids</pre><div>#1 <b>Sto</b>res <b>t</b>he <b>voca</b>bulary</div>",
+		},
+		{
+			name: "inline code inside a paragraph is skipped",
+			doc:  `<p>Call the <code>encode</code> method</p>`,
+			want: `<p><b>Ca</b>ll <b>t</b>he <code>encode</code> <b>met</b>hod</p>`,
+		},
+		{
+			name: "code nested in pre is skipped",
+			doc:  `<pre><code>print(text)</code> done</pre><p>Text</p>`,
+			want: `<pre><code>print(text)</code> done</pre><p><b>Te</b>xt</p>`,
+		},
+		{
 			name: "attributes and comments are untouched",
 			doc:  `<p title="Some title"><!-- a comment -->Word</p>`,
 			want: `<p title="Some title"><!-- a comment --><b>Wo</b>rd</p>`,

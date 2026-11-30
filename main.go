@@ -187,12 +187,20 @@ func parseTag(tag string) (name string, closing, selfClosing bool) {
 //   - head:          metadata (<title> etc.), not visible book text
 //   - script, style: code and CSS; inserting <b> would break them
 //   - svg, math:     <b> is not a valid child there and would break rendering
+//   - pre, code, kbd, samp, tt: program code, commands and output; bolding
+//     parts of identifiers like "self" or "__init__" only makes them harder
+//     to read. This covers both code blocks (<pre>) and inline code.
 var skipElements = map[string]bool{
 	"head":   true,
 	"script": true,
 	"style":  true,
 	"svg":    true,
 	"math":   true,
+	"pre":    true,
+	"code":   true,
+	"kbd":    true,
+	"samp":   true,
+	"tt":     true,
 }
 
 // transformXHTML applies bionic reading to a whole XHTML document (one
